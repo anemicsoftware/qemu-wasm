@@ -20,6 +20,7 @@
 const EV_KEY = 1;
 const EV_BTN = 2;
 const EV_ABS = 3;
+const EV_REL = 4;
 
 /* Must match InputButton in qapi/ui.json. Only the first five are wired. */
 const BTN_LEFT = 0;
@@ -242,6 +243,12 @@ export class QemuWasmDisplay {
         });
 
         const sendPointer = (e) => {
+            if (canvas.dataset.relative) {
+                if (e.type === "mousemove") {
+                    this._push(EV_REL, e.movementX, e.movementY, 0);
+                }
+                return;
+            }
             const r = canvas.getBoundingClientRect();
             if (r.width === 0 || r.height === 0) {
                 return;

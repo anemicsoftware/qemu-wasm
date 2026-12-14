@@ -67,6 +67,7 @@ enum {
     WASM_EV_KEY = 1,                    /* a = QKeyCode, b = down            */
     WASM_EV_BTN = 2,                    /* a = InputButton, b = down         */
     WASM_EV_ABS = 3,                    /* a = x, b = y, c = w<<16 | h       */
+    WASM_EV_REL = 4,
 };
 
 typedef struct WasmInputEvent {
@@ -461,6 +462,12 @@ static void wasm_drain_input(WasmDisplay *wd)
         case WASM_EV_BTN:
             qemu_input_queue_btn(wd->con, (InputButton)e->a, !!e->b);
             wd->events_btn++;
+            sync_needed = true;
+            break;
+
+        case WASM_EV_REL:
+            qemu_input_queue_rel(wd->con, INPUT_AXIS_X, e->a);
+            qemu_input_queue_rel(wd->con, INPUT_AXIS_Y, e->b);
             sync_needed = true;
             break;
 
