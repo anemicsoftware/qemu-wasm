@@ -10,7 +10,8 @@ site.mkdir(exist_ok=True)
 for path in ["out.js", "qemu-system-x86_64.wasm", "qemu-system-x86_64.worker.js",
              "qemu-wasm-display.js", "vendor/xterm.js", "vendor/xterm.css", "vendor/pty.js"]:
     (site / path).parent.mkdir(exist_ok=True)
-    shutil.copyfile(Path("build/site") / path, site / path)
+    source = Path("../x86_64-graphical/src/htdocs" if path == "qemu-wasm-display.js" else "build/site")
+    shutil.copyfile(source / path, site / path)
 for path in ["index.html", "desktop.js", "_headers"]:
     shutil.copyfile(Path("desktop") / path, site / path)
 (site / "module.js").write_text(Path("module.js").read_text().replace("512M", "1024M"))

@@ -460,9 +460,14 @@ static void wasm_drain_input(WasmDisplay *wd)
             break;
 
         case WASM_EV_BTN:
+            /* Flush motion before the click and preserve short button taps. */
+            if (sync_needed) {
+                qemu_input_event_sync();
+            }
             qemu_input_queue_btn(wd->con, (InputButton)e->a, !!e->b);
             wd->events_btn++;
-            sync_needed = true;
+            qemu_input_event_sync();
+            sync_needed = false;
             break;
 
         case WASM_EV_REL:

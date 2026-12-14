@@ -11,3 +11,10 @@ cd "$y"
 export YUSO_DESKTOP_BIN=$PWD/user/yusu-ui/target/x86_64-unknown-linux-musl/release
 export YUSO_ROOTFS_SIZE=448M
 cargo xtask image --alpine "$out/alpine.tar.gz" --busybox target/busybox.static --output "$out/live.img"
+# The local demo uses neither authenticated sessions nor the hardware
+# management bus. Leave the normal service watchdogs intact.
+cd "$out"
+dd if=live.img of=guest-root.img bs=1M skip=65 count=448 status=none
+debugfs -w -R 'rm /usr/bin/dbus-daemon' guest-root.img
+e2fsck -fn guest-root.img
+dd if=guest-root.img of=live.img bs=1M seek=65 conv=notrunc status=none

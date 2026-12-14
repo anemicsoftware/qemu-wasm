@@ -14,10 +14,10 @@ canvas:focus{outline-color:#71e1cf}summary,a{color:#71e1cf;cursor:pointer}footer
 </style>
 <header><strong>YUSO</strong><span id="state">Preparing live desktop</span>
 <button onclick="location.reload()">Restart</button>
-<button onclick="guest.focus();guest.requestPointerLock()">Capture mouse</button>
+<button id="login" hidden>Start desktop</button>
 <button onclick="guest.focus();guest.requestFullscreen()">Fullscreen</button></header>
 <canvas id="screen" data-relative="true" width="1280" height="720"></canvas>
-<footer><span>Press Enter at Local session. Startup may take several minutes. Esc releases the mouse. Restart discards changes.</span>
+<footer><span>No password needed. Startup can take several minutes. Restart discards changes.</span>
 <span><a href="credits.txt">Credits and sources</a> · <a href="qemu.patch">QEMU patch</a></span></footer>
 <details><summary>Serial console</summary><div id="terminal"></div></details>
 <script src="./vendor/xterm.js"></script>
@@ -28,7 +28,7 @@ const statusLine = document.querySelector('#state');
 window.Module = {onAbort: reason => statusLine.textContent = String(reason)};
 </script>
 <script type="module">
-import {loadDisk} from './desktop.js';
+import {loadDisk, hostPointer} from './desktop.js';
 import './module.js';
 import { QemuWasmDisplay } from './qemu-wasm-display.js';
 import initEmscriptenModule from './out.js';
@@ -36,18 +36,29 @@ import initEmscriptenModule from './out.js';
 const xterm = new Terminal();
 xterm.open(document.getElementById('terminal'));
 window.term = xterm;
-let started = false;
+const login = document.querySelector('#login');
+let started = false, active = false;
+function signIn() {
+  if (started || login.hidden) return;
+  guest.focus();
+  guest.dispatchEvent(new KeyboardEvent('keydown', {code:'Enter', bubbles:true}));
+  setTimeout(() => guest.dispatchEvent(new KeyboardEvent('keyup', {code:'Enter', bubbles:true})), 120);
+}
+login.onclick = signIn;
 xterm.onWriteParsed(() => {
   const b = xterm.buffer.active;
   const last = b.getLine(b.baseY + b.cursorY)?.translateToString(true);
   if (!started && last?.includes("~ #")) {
-    statusLine.textContent = "Local session · Press Enter";
+    statusLine.textContent = "Press Enter or click Sign in";
+    login.hidden = false;
     guest.focus();
   }
 });
 guest.addEventListener("keydown", event => {
-  if (event.code !== "Enter" || started) return;
+  if (event.code !== "Enter" || started || login.hidden) return;
   started = true;
+  statusLine.textContent = "Starting desktop…";
+  login.hidden = true;
   const begin = performance.now();
   const timer = setInterval(() => {
     const seconds = Math.floor((performance.now() - begin) / 1000);
@@ -55,11 +66,11 @@ guest.addEventListener("keydown", event => {
     const ctx = guest.getContext("2d");
     const strip = ctx.getImageData(0, guest.height - 100, guest.width, 100);
     if (new Uint32Array(strip.data.buffer).includes(0xffb6d03f)) {
+      active = true;
       statusLine.textContent = "Live desktop";
       clearInterval(timer);
     } else if (seconds > 300) {
       statusLine.textContent = "Slow startup · Check serial console";
-      clearInterval(timer);
     }
   }, 1000);
 });
@@ -94,6 +105,7 @@ const display = new QemuWasmDisplay(document.getElementById('screen'));
 
   // Must come after the module is up: the display needs the wasm heap and the
   // exported functions, neither of which exist before this point.
+  hostPointer(guest, display, () => active, signIn);
   display.attach(instance);
 })().catch(error => {statusLine.textContent = error.message; console.error(error);});
 </script>

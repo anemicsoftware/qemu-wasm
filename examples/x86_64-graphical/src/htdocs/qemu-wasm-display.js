@@ -242,6 +242,11 @@ export class QemuWasmDisplay {
             this.heldKeys.clear();
         });
 
+        if (this.bindHostPointer) {
+            this.bindHostPointer((x, y) => this._push(EV_REL, x, y, 0),
+                                 (button, down) => this._push(EV_BTN, button, +down, 0));
+            return;
+        }
         const sendPointer = (e) => {
             if (canvas.dataset.relative) {
                 if (e.type === "mousemove") {

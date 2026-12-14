@@ -7,6 +7,7 @@ revision is 8ba1a8526068f80c142a566449839213c800ad74.
     export YUSO=$HOME/projects/yuso-browser
     (cd "$YUSO" && bash scripts/desktop-image.sh)
     podman run --rm -v "$PWD/build:/work" -v "$PWD/desktop:/scripts:ro" docker.io/library/alpine:3.22 sh /scripts/mesa.sh
+    bash desktop/compositor.sh
     bash desktop/image.sh
     python3 desktop/package.py build/live.img
 
@@ -22,7 +23,14 @@ vCPU, 1 GiB RAM and no network device. Reload to reset the entire guest.
     wrangler pages deploy build/pages --project-name yuso-desktop --branch main
     node desktop/test.mjs https://yuso-desktop.pages.dev/
 
-Use Chromium as in the console demo. The test presses Enter at the greeter
-and checks the two wallpaper and two dock colors used by M23. It captures
-build/public.png and prints the serial tail. For local testing serve
+The browser compositor uses the host pointer, drains input records in batches
+and composites unscaled SHM surfaces directly. Shader-only decorations,
+rounded clipping and custom cursor shapes are omitted. Use a dedicated guest
+worktree because the browser build customizes the generated desktop target.
+The ephemeral root omits the system D-Bus broker. Hardware management,
+Bluetooth, system notifications and persistent swap are unavailable.
+
+Use Chromium as in the console demo. The test clicks Sign in, checks the
+wallpaper and dock colors used by M23 and clicks the launcher. Screenshots
+go to build/desktop-ready.png and build/launcher.png. For local testing serve
 build/pages on port 8092 with the two isolation headers in _headers.
