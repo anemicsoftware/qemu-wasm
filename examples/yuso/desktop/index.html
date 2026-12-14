@@ -53,12 +53,23 @@ xterm.onWriteParsed(() => {
     document.querySelector("details").open = true;
     return;
   }
-  if (!started && last?.includes("~ #")) {
-    statusLine.textContent = "Press Enter or click Sign in";
-    login.hidden = false;
-    guest.focus();
-  }
 });
+// The serial prompt can arrive before the display has opened the keyboard.
+// Wait for the mint stripe and button painted by the actual guest greeter.
+const waitForGreeter = setInterval(() => {
+  const x = guest.width >> 1, y = guest.height >> 1;
+  if (x < 142 || y < 116) return;
+  const ctx = guest.getContext("2d");
+  const mint = (x,y) => {
+    const [r,g,b] = ctx.getImageData(x,y,1,1).data;
+    return r === 117 && g === 224 && b === 207;
+  };
+  if (!mint(x,y-115) || !mint(x+50,y+25)) return;
+  clearInterval(waitForGreeter);
+  statusLine.textContent = "Press Enter or click Sign in";
+  login.hidden = false;
+  guest.focus();
+}, 200);
 guest.addEventListener("keydown", event => {
   if (event.code !== "Enter" || started || login.hidden) return;
   started = true;
