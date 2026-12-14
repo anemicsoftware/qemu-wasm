@@ -44,9 +44,9 @@ EM_JS_PRE(void*, instantiate_wasm, (void *wasm_begin,
                                     void *import_vec_begin,
                                     int import_vec_size),
 {
-    const memory_v = new DataView(HEAP8.buffer);
-    const wasm = HEAP8.subarray(DEC_PTR(wasm_begin),
-                                DEC_PTR(wasm_begin) + wasm_size);
+    const memory_v = new DataView(wasmMemory.buffer);
+    const wasm = new Uint8Array(wasmMemory.buffer, DEC_PTR(wasm_begin),
+                                wasm_size);
     var helper = {};
     helper.u = () => {
         return (Asyncify.state != Asyncify.State.Unwinding) ? 1 : 0;
@@ -774,7 +774,7 @@ EM_JS_PRE(void, init_wasm_js, (void *instance_done_gc),
     Module.__wasm_tb = {
         inst_gc_registry: new FinalizationRegistry((i) => {
             if (i == "tbinstance") {
-                const memory_v = new DataView(HEAP8.buffer);
+                const memory_v = new DataView(wasmMemory.buffer);
                 let v = memory_v.getInt32(DEC_PTR(instance_done_gc), true);
                 memory_v.setInt32(DEC_PTR(instance_done_gc), v + 1, true);
             }

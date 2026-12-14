@@ -18,6 +18,18 @@
  */
 
 #include "qemu/osdep.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten/emscripten.h>
+#include "qemu/atomic.h"
+static uint32_t wasm_cpu_events;
+uint32_t wasm_cpu_activity(void);
+EMSCRIPTEN_KEEPALIVE
+uint32_t wasm_cpu_activity(void)
+{
+    return qatomic_read(&wasm_cpu_events);
+}
+#endif
+
 #include "qemu/qemu-print.h"
 #include "qapi/error.h"
 #include "qapi/type-helpers.h"
@@ -1006,6 +1018,13 @@ cpu_exec_loop(CPUState *cpu, SyncClocks *sc)
                 tb_add_jump(last_tb, tb_exit, tb);
             }
 
+#ifdef __EMSCRIPTEN__
+            /* Sample one in 1024 TCG dispatches to limit shared writes. */
+            static __thread unsigned dispatches;
+            if (!(++dispatches & 1023)) {
+                qatomic_inc(&wasm_cpu_events);
+            }
+#endif
             cpu_loop_exec_tb(cpu, tb, s.pc, &last_tb, &tb_exit);
 
             /* Try to align the host and virtual clocks

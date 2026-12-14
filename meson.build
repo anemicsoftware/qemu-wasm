@@ -2279,6 +2279,8 @@ endif
 #################
 
 config_host_data = configuration_data()
+wasm_display = host_os == 'emscripten'
+config_host_data.set('CONFIG_WASM_DISPLAY', wasm_display)
 
 config_host_data.set('CONFIG_HMP', have_hmp)
 config_host_data.set('CONFIG_HAVE_RUST', have_rust)
