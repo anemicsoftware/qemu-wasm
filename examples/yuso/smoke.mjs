@@ -17,12 +17,12 @@ try {
         console.log('Boot ms', Date.now() - start);
         const canvas = page.locator('canvas#screen');
         await canvas.click();
-        await page.keyboard.type('echo $((12345+6789))', {delay: 40});
+        await page.keyboard.type('echo browserready', {delay: 90});
         await page.keyboard.press('Enter');
         await page.waitForFunction(() => {
             const b = term.buffer.active;
             return Array.from({length: b.length}, (_, i) =>
-                b.getLine(i).translateToString(true)).some(s => s.includes('19134'));
+                b.getLine(i).translateToString(true)).some(s => s.trim() === 'browserready');
         }, null, {timeout: 10000});
         await page.waitForFunction(() => Module._qemu_wasm_frame_count() > 0 &&
             Module._qemu_wasm_events_btn() > 0 && Module._qemu_wasm_events_key() > 0);

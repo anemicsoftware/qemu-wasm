@@ -47,13 +47,21 @@ const display = new QemuWasmDisplay(document.getElementById('screen'));
 (async () => {
   const instance = await initEmscriptenModule(Module);
 
+  // A blocking PTY read stalls QEMU display refresh and USB input.
+  // Return WASI EAGAIN for an empty serial queue instead.
+  const ops = Module.TTY.stream_ops;
+  const read = ops.read;
+  ops.read = function(...args) {
+    if (args[3] && !Module.pty.readable) throw new Module.FS.ErrnoError(6);
+    return read.apply(this, args);
+  };
   const oldPoll = Module['TTY'].stream_ops.poll;
   const pty = Module['pty'];
   Module['TTY'].stream_ops.poll = function (stream, timeout) {
     if (!pty.readable) {
       return (pty.readable ? 1 : 0) | (pty.writable ? 4 : 0);
     }
-    return oldPoll.call(stream, timeout);
+    return oldPoll.call(stream, 0);
   };
 
   // Must come after the module is up: the display needs the wasm heap and the
