@@ -22,6 +22,18 @@
  */
 
 #include "qemu/osdep.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten/emscripten.h>
+#include "qemu/atomic.h"
+static uint32_t wasm_disk_events;
+uint32_t wasm_disk_activity(void);
+EMSCRIPTEN_KEEPALIVE
+uint32_t wasm_disk_activity(void)
+{
+    return qatomic_read(&wasm_disk_events);
+}
+#endif
+
 #include "hw/irq.h"
 #include "hw/pci/msi.h"
 #include "hw/pci/pci.h"
@@ -1342,6 +1354,9 @@ static void handle_reg_h2d_fis(AHCIState *s, int port,
     ad->busy_slot = slot;
 
     /* We're ready to process the command in FIS byte 2. */
+#ifdef __EMSCRIPTEN__
+    qatomic_inc(&wasm_disk_events);
+#endif
     ide_bus_exec_cmd(&s->dev[port].port, cmd_fis[2]);
 }
 

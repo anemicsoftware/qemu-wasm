@@ -39,3 +39,10 @@ The WebAssembly build advertises SATA DMA without NCQ. The desktop uses
 i8042 input and skips the optional USB controller. Keep the tab visible
 during boot. Run node desktop/boot.mjs with the URL for three cold starts,
 and node desktop/pointer.test.mjs for scaled motion and button ordering.
+
+The CPU lamp samples QEMU translation block dispatches. DISK tracks AHCI
+commands to the virtual drive, including reads served from memory. Both
+sample every 250 ms. Activity does not imply progress or measure host
+utilization. Alt+F12 sends the guest shortcut and returns focus to the VM.
+Run node desktop/activity.test.mjs with the site URL to check both lights
+and two complete key sequences.

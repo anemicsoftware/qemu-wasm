@@ -11,8 +11,16 @@ strong{color:#71e1cf;font-size:21px;letter-spacing:3px} #state{margin-right:auto
 button{color:white;background:#1a2c3e;border:1px solid #35495b;border-radius:8px;padding:9px 14px;cursor:pointer}
 button:hover{background:#304660}canvas{display:block;width:100%;max-height:76vh;object-fit:contain;background:#05090d;outline:1px solid #263749}
 canvas:focus{outline-color:#71e1cf}summary,a{color:#71e1cf;cursor:pointer}footer{justify-content:space-between;font-size:14px}
+.lamp{font:600 12px monospace;letter-spacing:1px;--lit:#71e1cf}
+#disk{--lit:#ffbc63}
+.lamp::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#344658}
+.lamp.on::before{background:var(--lit);box-shadow:0 0 8px var(--lit)}
+@media(prefers-reduced-motion:no-preference){.lamp.pulse::before{opacity:.55}}
 </style>
 <header><strong>YUSO</strong><span id="state">Preparing live desktop</span>
+<span class="lamp" id="cpu" title="Guest CPU execution">CPU</span>
+<span class="lamp" id="disk" title="Virtual disk commands">DISK</span>
+<button id="consoleKey" disabled title="Switch between desktop and guest console">Alt+F12</button>
 <button onclick="location.reload()">Restart</button>
 <button id="login" hidden>Start desktop</button>
 <button onclick="guest.focus();guest.requestFullscreen()">Fullscreen</button></header>
@@ -86,7 +94,7 @@ guest.addEventListener("keydown", event => {
       statusLine.textContent = "Live desktop";
       clearInterval(timer);
     } else if (seconds > 300) {
-      statusLine.textContent = "Slow startup · Check serial console";
+      statusLine.textContent = "Slow startup · " + seconds + " s · See serial console";
     }
   }, 1000);
 });
@@ -127,6 +135,30 @@ const display = new QemuWasmDisplay(document.getElementById('screen'));
   // exported functions, neither of which exist before this point.
   hostPointer(guest, display, () => active, signIn);
   display.attach(instance);
+  const shortcut = document.querySelector('#consoleKey');
+  shortcut.disabled = false;
+  shortcut.onclick = () => {
+    guest.focus();
+    for (const [type, code] of [['keydown','AltLeft'], ['keydown','F12'],
+                                ['keyup','F12'], ['keyup','AltLeft']]) {
+      guest.dispatchEvent(new KeyboardEvent(type, {code, bubbles:true}));
+    }
+  };
+
+  // Sample guest work independently of display updates or browser timers firing.
+  for (const id of ['cpu', 'disk']) {
+    const lamp = document.getElementById(id);
+    const count = instance['_wasm_' + id + '_activity'];
+    let previous = 0;
+    setInterval(() => {
+      const current = count() >>> 0;
+      const busy = current !== previous;
+      lamp.classList.toggle('pulse', busy && lamp.classList.contains('on') &&
+                                    !lamp.classList.contains('pulse'));
+      lamp.classList.toggle('on', busy);
+      previous = current;
+    }, 250);
+  }
 })().catch(error => {statusLine.textContent = error.message; console.error(error);});
 </script>
 </body>
