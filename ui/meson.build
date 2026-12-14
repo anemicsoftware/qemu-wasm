@@ -136,7 +136,7 @@ endif
 if wasm_display
   # Linked into system_ss rather than registered in ui_modules: QEMU's
   # module loader needs dlopen, and this is a static single-wasm build.
-  system_ss.add(pixman, glib, files('wasm.c'))
+  system_ss.add(glib, files('wasm.c'))
 endif
 
 if spice.found()
