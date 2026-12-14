@@ -48,6 +48,11 @@ login.onclick = signIn;
 xterm.onWriteParsed(() => {
   const b = xterm.buffer.active;
   const last = b.getLine(b.baseY + b.cursorY)?.translateToString(true);
+  if (!started && last?.includes("yuso debug>")) {
+    statusLine.textContent = "Boot stopped · Keep this tab visible and choose Restart";
+    document.querySelector("details").open = true;
+    return;
+  }
   if (!started && last?.includes("~ #")) {
     statusLine.textContent = "Press Enter or click Sign in";
     login.hidden = false;
@@ -83,7 +88,11 @@ const display = new QemuWasmDisplay(document.getElementById('screen'));
 
 (async () => {
   await loadDisk(statusLine);
-  statusLine.textContent = "Booting YUSO";
+  while (document.hidden) {
+    statusLine.textContent = "Waiting for a visible tab";
+    await new Promise(resolve => document.addEventListener("visibilitychange",resolve,{once:true}));
+  }
+  statusLine.textContent = "Booting YUSO · Keep this tab visible";
   const instance = await initEmscriptenModule(Module);
 
   // A blocking PTY read stalls QEMU display refresh and USB input.

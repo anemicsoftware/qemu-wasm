@@ -14,7 +14,11 @@ for path in ["out.js", "qemu-system-x86_64.wasm", "qemu-system-x86_64.worker.js"
     shutil.copyfile(source / path, site / path)
 for path in ["index.html", "desktop.js", "_headers"]:
     shutil.copyfile(Path("desktop") / path, site / path)
-(site / "module.js").write_text(Path("module.js").read_text().replace("512M", "1024M"))
+# Use q35's i8042 input. Avoid dependence on EHCI initialization deadlines.
+args = Path("module.js").read_text().replace("512M", "1024M")
+(site / "module.js").write_text("".join(
+    line for line in args.splitlines(keepends=True) if "'-device', " not in line
+))
 manifest = {}
 for name in ["OVMF.4m.fd", "vgabios-stdvga.bin", "kvmvapic.bin", "yuso.img"]:
     source = Path(sys.argv[1]) if name == "yuso.img" else Path("build/pack") / name

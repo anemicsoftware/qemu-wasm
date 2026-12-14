@@ -77,7 +77,13 @@
 #define MOUSE_STATUS_ENABLED    0x20
 #define MOUSE_STATUS_SCALE21    0x10
 
+#ifdef __EMSCRIPTEN__
+/* A single scaled browser movement can span eleven 127-unit packets.
+ * Leave room for button edges before the virtual CPU next runs. */
+#define PS2_QUEUE_SIZE      128
+#else
 #define PS2_QUEUE_SIZE      16  /* Queue size required by PS/2 protocol */
+#endif
 #define PS2_QUEUE_HEADROOM  8   /* Queue size for keyboard command replies */
 
 /* Bits for 'modifiers' field in PS2KbdState */

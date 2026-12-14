@@ -580,6 +580,11 @@ static void ahci_reg_init(AHCIState *s)
                           (AHCI_NUM_COMMAND_SLOTS << 8) |
                           (AHCI_SUPPORTED_SPEED_GEN1 << AHCI_SUPPORTED_SPEED) |
                           HOST_CAP_NCQ | HOST_CAP_AHCI | HOST_CAP_64;
+#ifdef __EMSCRIPTEN__
+    /* Browser workers can pause independently of the vCPU. Keep the
+     * in-memory SATA backend on the single-command DMA path. */
+    s->control_regs.cap &= ~HOST_CAP_NCQ;
+#endif
 
     s->control_regs.impl = (1 << s->ports) - 1;
 
@@ -660,7 +665,11 @@ static void ahci_reset_port(AHCIState *s, int port)
     trace_ahci_reset_port(s, port);
 
     ide_bus_reset(&d->port);
+#ifdef __EMSCRIPTEN__
+    ide_state->ncq_queues = 0;
+#else
     ide_state->ncq_queues = AHCI_MAX_CMDS;
+#endif
 
     pr->scr_stat = 0;
     pr->scr_err = 0;
